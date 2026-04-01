@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân Công Nhóm Chuyên Gia - Hóa 9</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            color: #1a365d;
+            margin: 0 0 10px 0;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .controls label {
+            font-weight: bold;
+        }
+        select, input, button {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+        }
+        button {
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #2b6cb0; }
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            overflow: hidden;
+        }
+        .visual-area {
+            flex: 3;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .sidebar {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-left: 4px solid #3182ce;
+        }
+        .group-box {
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .group-box h3 {
+            margin: 0 0 15px 0;
+            color: #2b6cb0;
+            border-bottom: 2px solid #bee3f8;
+            padding-bottom: 5px;
+        }
+        .student-tag {
+            background: white;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .student-tag::before {
+            content: "👤";
+            margin-right: 8px;
+            font-size: 12px;
+        }
+        .sidebar-list { list-style: none; padding: 0; margin: 0; }
+        .sidebar-list li { margin-bottom: 5px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>BẢNG PHÂN CÔNG NHÓM CHUYÊN GIA</h1>
+        <p id="status-text" style="font-size: 18px; color: #4a5568;"></p>
+    </div>
+
+    <div class="controls">
+        <div>
+            <label>Số lượng nhóm: </label>
+            <input type="number" id="numGroups" value="8" min="2" max="12" style="width: 60px;">
+        </div>
+        <div>
+            <label>Cách chia: </label>
+            <select id="method">
+                <option value="sequential">Theo thứ tự danh sách (Ngồi theo dãy)</option>
+                <option value="random">Bốc thăm ngẫu nhiên</option>
+            </select>
+        </div>
+        <button onclick="generateGroups()">Thực hiện Chia Nhóm</button>
+    </div>
+
+    <div class="main-container">
+        <div class="visual-area" id="visual-area">
+            </div>
+
+        <div class="sidebar">
+            <h2 style="margin-top:0; color:#2d3748;">Danh sách rút gọn</h2>
+            <div id="sidebar-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // Danh sách 42 học sinh lớp của Thầy/Cô
+        const students = [
+            "Nguyễn Khánh An", "Nguyễn Quốc Anh", "Trần Quỳnh Anh", "Trương Gia Bảo", "Phạm Đặng Ngọc Bích", 
+            "Nguyễn Mạnh Cường", "Vũ Quang Dũng", "Đỗ Ngọc Duyên", "Trần Ánh Dương", "Nguyễn Minh Hằng", 
+            "Lê Minh Hiếu", "Nguyễn Khắc Huy", "Nguyễn Trần An Khang", "Hoàng Bảo Khanh", "Dương Danh Khôi", 
+            "Lê Trần Bảo Lâm", "Hoàng Khánh Linh", "Nguyễn Nhật Long", "Phan Ngô Đức Minh", "Lê Bảo Nam", 
+            "Vũ Ngọc Tuyết Ngân", "Nguyễn Gia Nguyễn", "Đào Yến Nhi", "Nguyễn Mỹ Thiện Nhu", "Thái Thị Trang Nhung", 
+            "Nguyễn Bảo Ni", "Ngô Gia Phát", "Phạm Tấn Phát", "Lê Đức Phú", "Nguyễn Thiên Phước", 
+            "Lê Nguyên Quân", "Lê Đình Thanh", "Lê Minh Thủy", "Trần Khánh Thy", "Trần Đức Tín", 
+            "Nguyễn Đặng Thùy Trang", "Lê Hải Trí", "Nguyễn Nhật Trúc", "Huỳnh Hiếu Văn", "Nguyễn Thanh Vân", 
+            "Phạm Phương Vy", "Trần Nguyễn Thuý Vy"
+        ];
+
+        // Tên các chủ đề cho Vòng Chuyên gia
+        const topics = [
+            "Cấu tạo phân tử", "Phản ứng Thủy phân", 
+            "Sự Đông tụ", "Phân hủy bởi nhiệt"
+        ];
+
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId];
+                array[curId] = array[randId];
+                array[randId] = tmp;
+            }
+            return array;
+        }
+
+        function generateGroups() {
+            const numGroups = parseInt(document.getElementById('numGroups').value);
+            const method = document.getElementById('method').value;
+            let currentList = [...students];
+
+            if (method === 'random') {
+                currentList = shuffleArray(currentList);
+            }
+
+            // Tính toán số lượng HS mỗi nhóm
+            const groups = Array.from({ length: numGroups }, () => []);
+            let currentGroupIndex = 0;
+
+            // Phân bổ HS vào nhóm
+            currentList.forEach(student => {
+                groups[currentGroupIndex].push(student);
+                currentGroupIndex = (currentGroupIndex + 1) % numGroups;
+            });
+
+            // Cập nhật giao diện
+            document.getElementById('status-text').innerText = 
+                `Sĩ số: ${students.length} HS | Chia thành: ${numGroups} nhóm | Mỗi nhóm khoảng: ${Math.ceil(students.length/numGroups)} em`;
+
+            const visualArea = document.getElementById('visual-area');
+            const sidebarContent = document.getElementById('sidebar-content');
+            
+            visualArea.innerHTML = '';
+            sidebarContent.innerHTML = '';
+
+            groups.forEach((group, index) => {
+                // Xác định chủ đề tương ứng (lặp lại nếu nhiều nhóm hơn chủ đề)
+                let topicIndex = Math.floor((index / numGroups) * 4); // Phân bổ đều 4 chủ đề
+                if (numGroups === 8) topicIndex = Math.floor(index / 2); // Đặc biệt cho 8 nhóm (2 nhóm/chủ đề)
+                else topicIndex = index % 4; // Mặc định
+                
+                let topicName = topics[topicIndex] || "Thảo luận chung";
+
+                // Render Box chính
+                let groupBox = document.createElement('div');
+                groupBox.className = 'group-box';
+                groupBox.innerHTML = `<h3>Nhóm ${index + 1} (${group.length} HS)<br><small style="color:#4a5568; font-size:0.8em">Chủ đề: ${topicName}</small></h3>`;
+                
+                let htmlList = '';
+                group.forEach(student => {
+                    groupBox.innerHTML += `<div class="student-tag">${student}</div>`;
+                    htmlList += `<li>${student}</li>`;
+                });
+                visualArea.appendChild(groupBox);
+
+                // Render Sidebar
+                let sidebarItem = document.createElement('div');
+                sidebarItem.style.marginBottom = "20px";
+                sidebarItem.innerHTML = `<strong style="color:#2b6cb0;">Nhóm ${index + 1}</strong>
+                                         <ul class="sidebar-list">${htmlList}</ul>`;
+                sidebarContent.appendChild(sidebarItem);
+            });
+        }
+
+        // Chạy lần đầu khi mở trang
+        window.onload = generateGroups;
+    </script>
+</body>
+</html>
